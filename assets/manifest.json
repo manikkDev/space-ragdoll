@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "key": "mech.striker.shell",
+      "kind": "RobloxPackage",
+      "status": "placeholder",
+      "owner": "B",
+      "contractVersion": "RigV1",
+      "sourcePath": "assets/source/mechs/striker.blend",
+      "sourceRevision": null,
+      "robloxAssetId": null,
+      "packageVersion": null,
+      "expectedRoot": "Striker",
+      "requiredMounts": ["PilotMount", "WeaponPrimary", "CameraTarget"],
+      "licenseStatus": "original_team_work",
+      "fallbackKey": "fixture.mech.primitive"
+    }
+  ]
+}

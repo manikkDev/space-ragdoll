@@ -1,0 +1,22 @@
+{
+  "name": "SpaceRagdoll",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Packages": { "$path": "Packages" },
+      "Shared": { "$path": "src/shared" },
+      "Content": { "$className": "Folder", "$ignoreUnknownInstances": true }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "ServerStorage": {
+      "ServerContent": { "$className": "Folder", "$ignoreUnknownInstances": true }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    }
+  }
+}
