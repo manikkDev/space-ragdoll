@@ -1,12 +1,15 @@
 --!strict
--- Client entry point. Boot only; logic lives in Controllers (added from M01-A01).
+-- Client entry point. Boot only. Lifecycle rules: docs/contracts/services.md.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 
+-- One require per controller goes here, as on the server. The first (input) arrives with M01-A04.
 Knit.Start()
 	:andThen(function()
-		print("[SpaceRagdoll] Client started - BUILD phase0-1")
+		print("[SpaceRagdoll] Client started - BUILD m01-a01")
 	end)
-	:catch(warn)
+	:catch(function(err)
+		warn(`[SpaceRagdoll] Client FAILED to start: {err}`)
+	end)

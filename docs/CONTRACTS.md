@@ -3,6 +3,7 @@
 | Contract | Version | Where | Ticket |
 |---|---|---|---|
 | Asset manifest | 1 | `src/shared/Core/AssetManifest.luau` (the validator is the schema), `assets/manifest.json` | M00-A03 |
+| Startup, lifecycle, content IDs | 1 | `docs/contracts/services.md`, `src/shared/Definitions/Ids.luau` | M01-A01 |
 | Source ownership / sync boundaries | 1 | `default.project.json`, ADR 0001 | M00-A02 |
 | RigV1 | not written | planned `docs/contracts/rig.md` | M01-A02 |
 | MapV1 | not written | planned `docs/contracts/map.md` | M01-A05 |
