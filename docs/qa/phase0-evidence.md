@@ -18,3 +18,12 @@ Blender 5.3.1 with MCP addon 1.8.
 | Blender MCP: 2x2x2 cube, GLB export (1768 bytes), delete | PASS (A's machine only) |
 | Multiplayer, mobile, physics of any mech | NOT RUN (nothing to test yet) |
 | Cloud experience, asset permissions | NOT RUN |
+
+## After push
+| Check | Result |
+|---|---|
+| First CI run (`caa432b`) | FAIL: `wally install --locked` does not exist in wally 0.3.2 |
+| CI run 52354101090 (`7a20153`) | PASS |
+| Fresh clone from GitHub into a path with a space, same Mac: `bootstrap.sh` twice, `build.sh`, `doctor.sh` (`7a20153`) | PASS. Not a substitute for B's machine |
+| Windows `.ps1` scripts | NOT RUN (no Windows or PowerShell here) |
+| `main` ruleset | Force push and deletion blocked. Required PR and CI not enforced yet (turn on once B joins) |

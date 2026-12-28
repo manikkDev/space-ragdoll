@@ -11,7 +11,7 @@
 | Repo exists, pushed, plan tracked | PASS (public, not private: ADR 0002) |
 | Both developers clone and bootstrap | A only; B NOT RUN |
 | Separate GitHub auth, B access, no credentials in repo | B access NOT DONE |
-| Wally, check/build, CI | see CI section below |
+| Wally, check/build, CI | PASS (CI run 52354101090) |
 | Rojo sync, sentinel survives | PASS (local sandbox) |
 | Studio MCP smoke per workstation | A PASS; B NOT RUN |
 | B Blender MCP smoke | NOT RUN |
