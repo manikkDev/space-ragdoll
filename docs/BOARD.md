@@ -14,7 +14,7 @@ Acceptance detail: master plan section 15.
 | M00-B03 | B | M00-B01 | READY | Confirm audit art reuse, onboarding PR |
 | M00-A06 | A | B01-B03 | BLOCKED | Review B evidence, mark gate, tag `dev-setup-v1` |
 | M01-A01 | A | M00 (or isolated) | MERGED | Service startup, typed config, IDs; clean play launch |
-| M01-A02 | A | M01-A01 | REVIEW | RigV1 contract, validator, primitive fixture |
+| M01-A02 | A | M01-A01 | MERGED | RigV1 contract, validator, primitive fixture |
 | M01-A03 | A | M01-A02 | BACKLOG | Physics test range, dev overlay |
 | M01-A04 | A | M01-A01 | BACKLOG | NetV1, state machine, input schema |
 | M01-B01 | B | | READY | Visual direction, scale board, silhouette |
