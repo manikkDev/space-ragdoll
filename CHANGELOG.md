@@ -4,3 +4,4 @@
 - Phase 0 workspace: toolchain, sandbox place, checks, CI. No gameplay.
 - M01-A01: explicit service startup, chassis and match definitions, stable IDs, startup validation.
 - M01-A02: RigV1 contract (draft), template validator, primitive mech fixture.
+- M01-A03: physics test range and debug overlay (test places only). Fixed: the test floor sat 1 stud high.
