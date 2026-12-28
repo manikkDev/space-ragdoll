@@ -5,7 +5,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "Install git f
 if (-not (Get-Command rokit -ErrorAction SilentlyContinue)) { throw "Install Rokit first: https://github.com/rojo-rbx/rokit#installation" }
 git lfs version | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Install Git LFS first: https://git-lfs.com" }
-foreach ($step in @({ git lfs install --local }, { git lfs pull }, { rokit install }, { wally install --locked }, { lune run check })) {
+foreach ($step in @({ git lfs install --local }, { git lfs pull }, { rokit install }, { wally install }, { git diff --exit-code wally.lock }, { lune run check })) {
     & $step
     if ($LASTEXITCODE -ne 0) { throw "bootstrap failed at: $step" }
 }

@@ -8,6 +8,7 @@ git lfs version >/dev/null 2>&1 || { echo "Install Git LFS first: https://git-lf
 git lfs install --local
 git lfs pull
 rokit install
-wally install --locked
+wally install
+git diff --exit-code wally.lock || { echo "wally.lock changed: commit it on purpose or restore it"; exit 1; }
 lune run check
 echo "Next: scripts/serve.sh, then connect the Rojo plugin in Studio (port 34872)."
