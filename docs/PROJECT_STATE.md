@@ -10,7 +10,7 @@
 | Reference audit with exact commit | PASS |
 | Repo exists, pushed, plan tracked | PASS (public, not private: ADR 0002) |
 | Both developers clone and bootstrap | A only; B NOT RUN |
-| Separate GitHub auth, B access, no credentials in repo | B access NOT DONE |
+| Separate GitHub auth, B access, no credentials in repo | B (@Haripreet2006) invited, not yet accepted |
 | Wally, check/build, CI | PASS (CI run 52354101090) |
 | Rojo sync, sentinel survives | PASS (local sandbox) |
 | Studio MCP smoke per workstation | A PASS; B NOT RUN |
@@ -21,5 +21,5 @@
 | Both humans confirm they can work independently | NOT DONE |
 
 ## Owner actions
-1. Send B's GitHub username (or invite at Settings > Collaborators).
+1. Ask B to accept the invite at https://github.com/manikkDev/space-ragdoll/invitations
 2. Create the Dev experience (and later Asset, User, Stable) under the chosen owner or group, give B access.

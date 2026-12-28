@@ -8,9 +8,9 @@ Acceptance detail: master plan section 15.
 | M00-A02 | A | | MERGED | Ownership ADR, plan and agent files |
 | M00-A03 | A | | VERIFIED | Pinned tools, scripts, CI, check and build |
 | M00-A04 | A | | BLOCKED | Sandbox, sentinel, Rojo and MCP smoke pass. Dev/Asset/User/Stable experiences NOT created (owner) |
-| M00-A05 | A | | BLOCKED | Public repo pushed. B invite needs B's GitHub username |
-| M00-B01 | B | invite | READY | Clean clone, bootstrap, check, Studio playtest on B's machine |
-| M00-B02 | B | invite | READY | Blender MCP smoke, LFS round trip, asset permissions |
+| M00-A05 | A | | MERGED | Public repo pushed. @Haripreet2006 invited with write access 2026-12-28, acceptance pending |
+| M00-B01 | B | invite accepted | READY | Clean clone, bootstrap, check, Studio playtest on B's machine |
+| M00-B02 | B | invite accepted | READY | Blender MCP smoke, LFS round trip, asset permissions |
 | M00-B03 | B | M00-B01 | READY | Confirm audit art reuse, onboarding PR |
 | M00-A06 | A | B01-B03 | BLOCKED | Review B evidence, mark gate, tag `dev-setup-v1` |
 | M01-A01 | A | M00 (or isolated) | READY | Service startup, typed config, IDs; clean play launch |

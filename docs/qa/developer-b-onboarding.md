@@ -1,6 +1,6 @@
 # Developer B: first run (M00-B01 to B03)
 
-1. Send A your GitHub username, accept the invite. Use your own account and tokens.
+1. Accept the invite at https://github.com/manikkDev/space-ragdoll/invitations. Use your own account and tokens.
 2. Install the tools in the README, clone, then give your IDE this prompt:
 
 > Read AGENTS.md, README.md, the master plan, docs/PROJECT_STATE.md, docs/BOARD.md, docs/CONTRACTS.md and the latest
