@@ -1,0 +1,32 @@
+{
+  "name": "AuthoritySpike",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Packages": { "$path": "../../Packages" },
+      "Shared": { "$path": "../../src/shared" },
+      "Mech": { "$path": "../../src/server/Mech" },
+      "Sim": { "$path": "Sim.luau" }
+    },
+    "ServerScriptService": { "Spike": { "$path": "Server.server.luau" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Spike": { "$path": "Client.client.luau" } } },
+    "Workspace": {
+      "$properties": {
+        "AuthorityMode": "Server",
+        "NextGenerationReplication": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled",
+        "SignalBehavior": "Deferred",
+        "UseFixedSimulation": "Enabled",
+        "StreamingEnabled": true
+      },
+      "Floor": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [256, 2, 256], "CFrame": { "CFrame": { "position": [0, -1, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } } }
+      },
+      "Spawn": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [8, 1, 8], "CFrame": { "CFrame": { "position": [0, 0.5, 20], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } } }
+      }
+    }
+  }
+}

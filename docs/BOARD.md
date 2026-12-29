@@ -30,5 +30,9 @@ Acceptance detail: master plan section 15.
 | M02-A06 | A | M02-A05 | MERGED | Pilot attach/detach and cleanup |
 | M02-B01..B03 | B | M02-A02 | BACKLOG | Shell blockout, test kit, gameplay observations |
 | M02-A07 | A | M02-A06, B03 | BLOCKED | Tune from human tests (needs both developers to play) |
+| M03-A01 | A | M02-A06 | MERGED | Server Authority spike and net decision (ADR 0004, proposed) |
+| M03-A02 | A | M03-A01 | BACKLOG | Server spawn and inputs under the chosen net mode |
+| M03-A03..A05 | A | M03-A02 | BACKLOG | Multi-client physics, dev damage hook, latency and stress; resolve ADR 0004 |
+| M03-B01..B03 | B | M03-A02 | BACKLOG | As listed in the plan |
 
 Phases 3 to 11: tickets `M02-*` to `M11-*` as listed in the plan; add them here when their phase opens.
