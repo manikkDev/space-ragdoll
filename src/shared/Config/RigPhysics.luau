@@ -12,6 +12,6 @@ return table.freeze({
 		Foot = 2,
 	},
 	friction = 0.4,
-	footFriction = 0.3, -- the assisted gait lets a stance foot slide a little
+	footFriction = 0.15, -- the assisted gait lets a stance foot slide
 	jointFriction = 15, -- resisting torque, so an unpowered ragdoll settles instead of flailing
 })
