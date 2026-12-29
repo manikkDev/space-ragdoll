@@ -16,7 +16,7 @@ require(script.Services.MechService)
 Knit.Start()
 	:andThen(function()
 		-- BUILD STAMP: if this line is not in Output on Play, Studio is not running the code on disk.
-		print("[SpaceRagdoll] Server started - BUILD m02-a01")
+		print("[SpaceRagdoll] Server started - BUILD m02-a02")
 	end)
 	:catch(function(err)
 		warn(`[SpaceRagdoll] Server FAILED to start: {err}`)
