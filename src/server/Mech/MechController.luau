@@ -30,6 +30,7 @@ export type Controller = {
 	swivels: { [string]: Swivel },
 	hinges: { [string]: HingeConstraint },
 	params: RaycastParams,
+	speed: number,
 	yaw: number,
 	ground: number,
 	Step: (self: Controller, intent: Intent, dt: number) -> (),
@@ -48,7 +49,7 @@ local function yawOf(cframe: CFrame): number
 	return math.atan2(-look.X, -look.Z)
 end
 
-function MechController.new(model: Model, ignore: { Instance }): Controller
+function MechController.new(model: Model, ignore: { Instance }, speed: number): Controller
 	local joints = installJoints(model)
 	local bodies = model:FindFirstChild("Bodies") :: Folder
 	local core = bodies:FindFirstChild("Core") :: BasePart
@@ -127,6 +128,7 @@ function MechController.new(model: Model, ignore: { Instance }): Controller
 		swivels = swivels,
 		hinges = hinges,
 		params = params,
+		speed = speed,
 		yaw = yawOf(core.CFrame),
 		ground = core.Position.Y - Tuning.rideHeight,
 	}, MechController)
@@ -134,21 +136,30 @@ function MechController.new(model: Model, ignore: { Instance }): Controller
 end
 
 --- Highest walkable ground under Core that the mech can stand on, or nil when there is none in reach.
-local function findGround(self: Controller): number?
+local function findGround(self: Controller, heading: Vector3): number?
 	local position = self.core.Position
 	local depth = Tuning.rideHeight + Tuning.reach
 	local best: number? = nil
-	local velocity = self.core.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-	-- under the centre, and just ahead so a step is climbed before the shins reach it
-	local ahead = if velocity.Magnitude > 1 then velocity.Unit * 1.1 else Vector3.zero
-	for _, offset in { Vector3.zero, ahead } do
+	local speed = (self.core.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+	-- under the centre and ahead of where the pilot is steering (not where the mech is going, so a mech
+	-- stopped by a step still sees it), further the faster it goes
+	local lead = 1.5 + speed * 0.12
+	local under: number? = nil
+	for index, offset in { Vector3.zero, heading * lead * 0.5, heading * lead } do
 		local hit = workspace:Raycast(position + offset, Vector3.new(0, -depth, 0), self.params)
 		if hit and hit.Normal.Y >= math.cos(math.rad(Tuning.maxSlope)) then
 			local height = hit.Position.Y
 			if height <= self.ground + Tuning.stepUp and (not best or height > best) then
 				best = height
 			end
+			if index == 1 then
+				under = height
+			end
 		end
+	end
+	-- a step ahead: ride a little high so the feet clear its edge
+	if best and under and best > under + 0.1 then
+		best += Tuning.stepClearance
 	end
 	return best
 end
@@ -158,7 +169,9 @@ function MechController.Step(self: Controller, intent: Intent, dt: number)
 	self.yaw = Motion.turn(self.yaw, intent.aimYaw, math.rad(Tuning.turnRate) * dt)
 	self.upright.CFrame = CFrame.Angles(0, self.yaw, 0)
 
-	local ground = findGround(self)
+	local steering = Vector3.new(intent.moveX, 0, intent.moveZ)
+	local heading = if steering.Magnitude > 0.1 then steering.Unit else Vector3.zero
+	local ground = findGround(self, heading)
 	if ground then
 		self.ground = ground
 		local short = ground + Tuning.rideHeight - core.Position.Y
@@ -173,8 +186,23 @@ function MechController.Step(self: Controller, intent: Intent, dt: number)
 		)
 		local velocity = core.AssemblyLinearVelocity
 		local brake = Tuning.braking * (if intent.brace then Tuning.braceBraking else 1)
-		local ax, az =
-			Motion.drive(0, 0, velocity.X, velocity.Z, Tuning.driveGain, Tuning.acceleration, brake)
+		local wantX, wantZ = Motion.desired(
+			intent.moveX,
+			intent.moveZ,
+			self.yaw,
+			self.speed,
+			Tuning.backSpeed,
+			Tuning.strafeSpeed
+		)
+		local ax, az = Motion.drive(
+			wantX,
+			wantZ,
+			velocity.X,
+			velocity.Z,
+			Tuning.driveGain,
+			Tuning.acceleration,
+			brake
+		)
 		self.support.Force = Vector3.new(self.mass * ax, force, self.mass * az)
 	else
 		-- airborne: no support, so the mech falls like anything else

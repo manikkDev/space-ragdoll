@@ -7,10 +7,11 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 
 -- One require per controller, as on the server.
 require(script:WaitForChild("Controllers"):WaitForChild("DebugOverlayController"))
+require(script.Controllers:WaitForChild("PilotController"))
 
 Knit.Start()
 	:andThen(function()
-		print("[SpaceRagdoll] Client started - BUILD m02-a02")
+		print("[SpaceRagdoll] Client started - BUILD m02-a03")
 	end)
 	:catch(function(err)
 		warn(`[SpaceRagdoll] Client FAILED to start: {err}`)

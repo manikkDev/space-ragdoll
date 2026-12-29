@@ -28,8 +28,16 @@ export type Gate = {
 local MAX_SEQ = 2 ^ 31
 local DEAD_STATES = { DEPLOYING = true, DISABLED = true }
 
-local function neutral(): Intent
-	return { moveX = 0, moveZ = 0, aimYaw = 0, aimPitch = 0, aim = false, brace = false }
+-- no movement, but the mech keeps facing where it last did
+local function neutral(last: Intent?): Intent
+	return {
+		moveX = 0,
+		moveZ = 0,
+		aimYaw = if last then last.aimYaw else 0,
+		aimPitch = if last then last.aimPitch else 0,
+		aim = false,
+		brace = false,
+	}
 end
 
 -- nan fails every comparison, so it is out of every range
@@ -150,7 +158,7 @@ end
 function InputGate.current(gate: Gate, state: string, now: number): Intent
 	local intent = gate.intent
 	if not intent or DEAD_STATES[state] or now - gate.intentAt > gate.net.staleSeconds then
-		return neutral()
+		return neutral(intent)
 	end
 	return intent
 end

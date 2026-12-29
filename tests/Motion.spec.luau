@@ -25,4 +25,17 @@ return {
 		local cx, cz = Motion.drive(1, 1, 1, 1, 8, 36, 52)
 		assert(cx == 0 and cz == 0)
 	end,
+	["forward is full speed, backwards and sideways are slower, at any facing"] = function()
+		local function near(x: number, z: number, wantX: number, wantZ: number)
+			assert(math.abs(x - wantX) < 1e-9 and math.abs(z - wantZ) < 1e-9, `got {x}, {z}`)
+		end
+		local x, z = Motion.desired(0, -1, 0, 20, 0.7, 0.85)
+		near(x, z, 0, -20)
+		x, z = Motion.desired(0, 1, 0, 20, 0.7, 0.85)
+		near(x, z, 0, 14)
+		x, z = Motion.desired(1, 0, 0, 20, 0.7, 0.85)
+		near(x, z, 17, 0)
+		x, z = Motion.desired(-1, 0, math.pi / 2, 20, 0.7, 0.85)
+		near(x, z, -20, 0)
+	end,
 }
