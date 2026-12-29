@@ -27,7 +27,7 @@ Acceptance detail: master plan section 15.
 | M02-A03 | A | M02-A02 | MERGED | Mass-scaled accel/brake/turn, input and camera |
 | M02-A04 | A | M02-A03 | MERGED | Assisted gait and slopes |
 | M02-A05 | A | M02-A04 | MERGED | Tilt state, stability, fall/recover, safe reset |
-| M02-A06 | A | M02-A05 | IN_PROGRESS | Pilot attach/detach and cleanup |
+| M02-A06 | A | M02-A05 | MERGED | Pilot attach/detach and cleanup |
 | M02-B01..B03 | B | M02-A02 | BACKLOG | Shell blockout, test kit, gameplay observations |
 | M02-A07 | A | M02-A06, B03 | BLOCKED | Tune from human tests (needs both developers to play) |
 

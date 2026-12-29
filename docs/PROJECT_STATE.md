@@ -1,8 +1,15 @@
 # Project state (maintained by A)
 
-- Milestone: **Phase 0, gate NOT yet passed** (waiting on Developer B and Roblox environments).
-- Baseline: `main`; sandbox built from `test.project.json`. No gameplay, no art, no cloud places.
-- Evidence: `docs/qa/phase0-evidence.md`.
+- Milestone: **Phase 2 (mech physics), A's tickets M02-A01..A06 merged.** A07 (tuning) waits for B and people.
+- Baseline: `main`; sandbox built from `test.project.json` (`scripts/build`, open `build/SpaceRagdollSandbox.rbxlx`).
+- Playable there: one mech per player (WASD, mouse to aim, Shift brace, Space to get up, F3/F4 debug). Placeholder
+  blocks, no art, no weapons, no match, no cloud places.
+- Phase 0 gate and the M01-A05 contract freeze are still open (need Developer B).
+- Evidence: `docs/qa/phase0-evidence.md`, `docs/handoffs/`.
+
+## Phase 2 gate (RIG-01..06, PIL-01)
+Studio checks with one client on A's Mac are in the M02 handoffs. **Not passed as a gate:** no second player,
+no mech-on-mech bumps, no gamepad or touch, no network latency, no R6 player, no human play judgement.
 
 ## Acceptance gate (plan 4.9)
 | Item | State |

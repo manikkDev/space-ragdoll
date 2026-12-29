@@ -45,7 +45,8 @@ end
 function PilotController:KnitStart()
 	local context = Instance.new("InputContext")
 	context.Name = "Pilot"
-	context.Parent = player:WaitForChild("PlayerGui")
+	-- PlayerGui is wiped on respawn; PlayerScripts is not
+	context.Parent = player:WaitForChild("PlayerScripts")
 	local brace = bool(context, "Brace", { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 })
 
 	local epoch, sequence, actionSequence = 0, 0, 0

@@ -12,11 +12,12 @@ local Shared = ReplicatedStorage.Shared
 local Chassis = require(Shared.Definitions.Chassis)
 local buildPrimitive = require(Shared.Rig.buildPrimitive)
 local MechController = require(script.Parent.Parent.Mech.MechController)
+local seat = require(script.Parent.Parent.Mech.PilotSeat)
 
 local MechService = Knit.CreateService({ Name = "MechService" })
 
 local mechs: { [Model]: MechController.Controller } = {}
-local pilots: { [Player]: Model } = {}
+local pilots: { [Player]: { mech: Model, release: () -> () } } = {}
 local folder: Folder
 
 local PILOT_SPAWN = Vector3.new(0, 0, -10)
@@ -70,12 +71,50 @@ function MechService:KnitStart()
 		return if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
 	end
 
-	local function join(player: Player, at: Vector3?)
+	-- the only way a player's mech goes away: death, respawn, leaving or a reset, whichever comes first
+	local function leave(player: Player)
+		local pilot = pilots[player]
+		if pilot then
+			pilots[player] = nil
+			pilot.release()
+			pilot.mech:Destroy()
+		end
+	end
+
+	local function board(player: Player, character: Model, at: Vector3)
+		leave(player)
+		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+		if not character:IsDescendantOf(workspace) then
+			character.AncestryChanged:Wait()
+		end
+		-- one frame, so Roblox has finished moving the new character to its spawn
+		task.wait()
+		-- the character may have gone while we waited
+		if player.Character ~= character or humanoid.Health <= 0 or pilots[player] then
+			return
+		end
 		InputService:Begin(player)
-		local model = self:Spawn(at or PILOT_SPAWN)
+		local model = self:Spawn(at)
 		model.Name = `Mech_{player.UserId}`
 		model:SetAttribute("Pilot", player.UserId)
-		pilots[player] = model
+		pilots[player] = { mech = model, release = seat(model, character) }
+		humanoid.Died:Once(function()
+			if player.Character == character then
+				leave(player)
+			end
+		end)
+	end
+
+	local function join(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			board(player, character, PILOT_SPAWN)
+		end)
+		player.CharacterRemoving:Connect(function()
+			leave(player)
+		end)
+		if player.Character then
+			task.spawn(board, player, player.Character, PILOT_SPAWN)
+		end
 	end
 
 	-- a mech that cannot get up, or has left the world, is rebuilt where it last stood
@@ -90,9 +129,15 @@ function MechService:KnitStart()
 		warn(
 			`[MechService] reset {name} to {at} (core y {math.floor(y)}, failed get-ups {failures})`
 		)
-		model:Destroy()
+		if not player then
+			model:Destroy()
+		end
 		if player then
-			join(player, at)
+			local character = player.Character
+			leave(player)
+			if character then
+				task.spawn(board, player, character, at)
+			end
 		else
 			self:Spawn(at).Name = name
 		end
@@ -138,16 +183,8 @@ function MechService:KnitStart()
 		end
 	end)
 
-	Players.PlayerAdded:Connect(function(player)
-		join(player)
-	end)
-	Players.PlayerRemoving:Connect(function(player)
-		local model = pilots[player]
-		if model then
-			pilots[player] = nil
-			model:Destroy()
-		end
-	end)
+	Players.PlayerAdded:Connect(join)
+	Players.PlayerRemoving:Connect(leave)
 	for _, player in Players:GetPlayers() do
 		join(player)
 	end
