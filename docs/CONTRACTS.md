@@ -7,7 +7,7 @@
 | Source ownership / sync boundaries | 1 | `default.project.json`, ADR 0001 | M00-A02 |
 | RigV1 | 1 (draft until M01-A05) | `docs/contracts/rig.md`, `src/shared/Definitions/RigV1.luau` | M01-A02 |
 | MapV1 | not written | planned `docs/contracts/map.md` | M01-A05 |
-| NetV1 | not written | planned `docs/contracts/networking.md` | M01-A04 |
+| NetV1 | 1 (draft until M01-A05) | `docs/contracts/networking.md`, `src/shared/Definitions/NetV1.luau` | M01-A04 |
 | Data, UI, effects | not written | planned under `docs/contracts/` | Phases 4, 7, 8 |
 
 Changing a contract needs an ADR and both developers' review.
