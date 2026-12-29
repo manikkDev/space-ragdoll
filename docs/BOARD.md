@@ -22,5 +22,13 @@ Acceptance detail: master plan section 15.
 | M01-B03 | B | | READY | Icon/inventory reference audit, theme proposal |
 | M01-B04 | B | | READY | Arena graybox sketch |
 | M01-A05 | A | M01-A02..B04 | BACKLOG | Freeze RigV1, AssetsV1, MapV1, NetV1 |
+| M02-A01 | A | M01-A02 | MERGED | Ragdoll constraints, self-collision, drop tests, debug drawing |
+| M02-A02 | A | M02-A01 | IN_PROGRESS | Bounded upright torso, yaw, support; 60 s idle tests |
+| M02-A03 | A | M02-A02 | BACKLOG | Mass-scaled accel/brake/turn, input and camera |
+| M02-A04 | A | M02-A03 | BACKLOG | Assisted gait and slopes |
+| M02-A05 | A | M02-A04 | BACKLOG | Tilt state, stability, fall/recover, safe reset |
+| M02-A06 | A | M02-A05 | BACKLOG | Pilot attach/detach and cleanup |
+| M02-B01..B03 | B | M02-A02 | BACKLOG | Shell blockout, test kit, gameplay observations |
+| M02-A07 | A | M02-A06, B03 | BLOCKED | Tune from human tests (needs both developers to play) |
 
-Phases 2 to 11: tickets `M02-*` to `M11-*` as listed in the plan; add them here when their phase opens.
+Phases 3 to 11: tickets `M02-*` to `M11-*` as listed in the plan; add them here when their phase opens.
