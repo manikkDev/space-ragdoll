@@ -3,22 +3,31 @@
 -- loop exists (Phase 5).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Shared = ReplicatedStorage.Shared
+local Chassis = require(Shared.Definitions.Chassis)
 local buildPrimitive = require(Shared.Rig.buildPrimitive)
 local MechController = require(script.Parent.Parent.Mech.MechController)
 
 local MechService = Knit.CreateService({ Name = "MechService" })
 
 local mechs: { [Model]: MechController.Controller } = {}
+local pilots: { [Player]: Model } = {}
 local folder: Folder
+
+local PILOT_SPAWN = Vector3.new(0, 0, -10)
 
 function MechService:Spawn(ground: Vector3): Model
 	local model = buildPrimitive(ground)
-	local controller = MechController.new(model, { folder })
+	local controller = MechController.new(
+		model,
+		{ folder },
+		Chassis[model:GetAttribute("ChassisId") :: string].speed
+	)
 	model.Parent = folder
 	-- the server simulates the whole mechanism; a client never owns a limb
 	for _, part in controller.parts do
@@ -56,11 +65,37 @@ function MechService:KnitStart()
 	folder.Name = "Mechs"
 	folder.Parent = workspace
 
+	local InputService = Knit.GetService("InputService")
 	RunService.PreSimulation:Connect(function(dt)
+		local step = math.min(dt, 1 / 30)
 		for model, controller in mechs do
-			controller:Step(testIntent(model), math.min(dt, 1 / 30))
+			local userId = model:GetAttribute("Pilot")
+			local player = if type(userId) == "number"
+				then Players:GetPlayerByUserId(userId)
+				else nil
+			controller:Step((player and InputService:Current(player)) or testIntent(model), step)
 		end
 	end)
+
+	local function join(player: Player)
+		InputService:Begin(player)
+		local model = self:Spawn(PILOT_SPAWN)
+		model.Name = `Mech_{player.UserId}`
+		model:SetAttribute("Pilot", player.UserId)
+		pilots[player] = model
+		InputService:SetState(player, "STANDING")
+	end
+	Players.PlayerAdded:Connect(join)
+	Players.PlayerRemoving:Connect(function(player)
+		local model = pilots[player]
+		if model then
+			pilots[player] = nil
+			model:Destroy()
+		end
+	end)
+	for _, player in Players:GetPlayers() do
+		join(player)
+	end
 
 	-- Studio probes drive tests through this; clients cannot see ServerStorage.
 	local test = Instance.new("BindableFunction")
@@ -72,8 +107,6 @@ function MechService:KnitStart()
 		error(`unknown MechTest command {command}`)
 	end
 	test.Parent = ServerStorage
-
-	self:Spawn(Vector3.new(14, 0, -14)).Name = "Dummy"
 end
 
 return MechService

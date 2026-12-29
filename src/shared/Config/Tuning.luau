@@ -9,9 +9,12 @@ return table.freeze({
 	maxSupport = 2.2, -- times the mech's weight
 	reach = 1.6, -- ground further than rideHeight + this below Core gives no support
 	stepUp = 0.75, -- higher ground than this above the current ground is a wall
+	stepClearance = 0.25,
 	maxSlope = 30, -- degrees; steeper ground does not support
 
 	-- horizontal drive, only with ground under the mech
+	backSpeed = 0.7, -- fraction of the chassis speed
+	strafeSpeed = 0.85,
 	driveGain = 8, -- 1/s
 	acceleration = 36,
 	braking = 52,

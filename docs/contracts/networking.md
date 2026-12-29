@@ -14,7 +14,8 @@ Code: `src/shared/Net` (the only place remotes are declared), `Definitions/NetV1
 - `epoch`, `seq`: whole numbers from 1. `seq` must rise, counted separately per channel, restarting each epoch.
 - `moveX`, `moveZ`: -1 to 1, world x and z. The client turns camera-relative input
   into a world direction before sending. The server caps the length at 1.
-- `aimYaw`: -pi to pi. `aimPitch`: -pi/2 to pi/2. Radians. `aim`, `brace`: booleans.
+- `aimYaw`: -pi to pi, 0 faces -Z, `CFrame.Angles(0, aimYaw, 0)` looks that way. `aimPitch`: -pi/2 to pi/2. Radians. `aim`, `brace`: booleans.
+- Stale input keeps the last aim, so an idle mech does not turn back.
 - A missing, extra, wrong-type, nan or infinite value drops the whole message. Nobody is kicked.
 - Input older than 0.25 s, or in DEPLOYING or DISABLED, reads as neutral. Send at 20 to 30 a second.
 - `action`: fire, reload, swap, ability, utility, shove (STANDING or UNBALANCED); recover (FALLEN). Cooldowns and
@@ -31,6 +32,6 @@ LoadoutRequest, QueueRequest, StateDelta, CombatFX, ShotAck, MatchResult, Profil
 their tickets. Client input capture and camera: M02-A03. Server authority vs prediction: ADR NET-001, decided on
 measurements in Phase 2/3; if engine InputActions are adopted, InputIntent is replaced, not duplicated.
 
-## Mock fixture
-In the test place only, `MockMechService` gives each player a STANDING mech record and writes `MockAccepted`,
-`MockRejected` and `MockLastAction` attributes on the player.
+## Test place
+In the test place only, `MechService` gives each player a mech. Dummy mechs are driven by `TestMoveX`, `TestMoveZ`,
+`TestYaw` and `TestBrace` attributes set on the server.

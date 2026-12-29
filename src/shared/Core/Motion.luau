@@ -46,4 +46,24 @@ function Motion.drive(
 	return ax, az
 end
 
+--- Wanted horizontal velocity. `moveX, moveZ` is a world direction of length up to 1; going backwards or
+--- sideways relative to where the mech faces (`yaw`) is slower.
+function Motion.desired(
+	moveX: number,
+	moveZ: number,
+	yaw: number,
+	speed: number,
+	back: number,
+	strafe: number
+): (number, number)
+	local fx, fz = -math.sin(yaw), -math.cos(yaw)
+	local rx, rz = -fz, fx
+	local forward = moveX * fx + moveZ * fz
+	local right = (moveX * rx + moveZ * rz) * strafe
+	if forward < 0 then
+		forward *= back
+	end
+	return (fx * forward + rx * right) * speed, (fz * forward + rz * right) * speed
+end
+
 return Motion

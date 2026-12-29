@@ -39,6 +39,7 @@ return {
 		for _, read in { { "STANDING", 1.3 }, { "DISABLED", 1.1 }, { "DEPLOYING", 1.1 } } do
 			local out = InputGate.current(gate, read[1], read[2])
 			assert(out.moveX == 0 and out.moveZ == 0 and not out.brace, read[1])
+			assert(out.aimYaw == 0.5, "facing is kept")
 		end
 	end,
 	["a diagonal cannot move faster than straight"] = function()
