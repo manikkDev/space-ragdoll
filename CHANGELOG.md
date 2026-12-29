@@ -7,3 +7,4 @@
 - M01-A03: physics test range and debug overlay (test places only). Fixed: the test floor sat 1 stud high.
 - M01-A04: NetV1 remotes, server input checks, mech state machine, mock state fixture.
 - M02-A01..A03: jointed ragdoll mech, balance controller, movement with keyboard/gamepad/touch direction and a follow camera.
+- M02-A04..A05: assisted walking gait; stagger, fall, get-up and safe reset with a stability meter.

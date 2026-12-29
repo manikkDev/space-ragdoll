@@ -23,11 +23,8 @@ local PILOT_SPAWN = Vector3.new(0, 0, -10)
 
 function MechService:Spawn(ground: Vector3): Model
 	local model = buildPrimitive(ground)
-	local controller = MechController.new(
-		model,
-		{ folder },
-		Chassis[model:GetAttribute("ChassisId") :: string].speed
-	)
+	local chassis = Chassis[model:GetAttribute("ChassisId") :: string]
+	local controller = MechController.new(model, { folder }, chassis.speed, chassis.stability)
 	model.Parent = folder
 	-- the server simulates the whole mechanism; a client never owns a limb
 	for _, part in controller.parts do
@@ -53,6 +50,7 @@ local function testIntent(model: Model): MechController.Intent
 		aimPitch = 0,
 		aim = false,
 		brace = model:GetAttribute("TestBrace") == true,
+		recover = model:GetAttribute("TestRecover") == true,
 	}
 end
 
@@ -66,26 +64,83 @@ function MechService:KnitStart()
 	folder.Parent = workspace
 
 	local InputService = Knit.GetService("InputService")
-	RunService.PreSimulation:Connect(function(dt)
-		local step = math.min(dt, 1 / 30)
-		for model, controller in mechs do
-			local userId = model:GetAttribute("Pilot")
-			local player = if type(userId) == "number"
-				then Players:GetPlayerByUserId(userId)
-				else nil
-			controller:Step((player and InputService:Current(player)) or testIntent(model), step)
-		end
-	end)
 
-	local function join(player: Player)
+	local function pilotOf(model: Model): Player?
+		local userId = model:GetAttribute("Pilot")
+		return if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
+	end
+
+	local function join(player: Player, at: Vector3?)
 		InputService:Begin(player)
-		local model = self:Spawn(PILOT_SPAWN)
+		local model = self:Spawn(at or PILOT_SPAWN)
 		model.Name = `Mech_{player.UserId}`
 		model:SetAttribute("Pilot", player.UserId)
 		pilots[player] = model
-		InputService:SetState(player, "STANDING")
 	end
-	Players.PlayerAdded:Connect(join)
+
+	-- a mech that cannot get up, or has left the world, is rebuilt where it last stood
+	local safe: { [Model]: Vector3 } = {}
+	local function reset(model: Model)
+		local at = safe[model] or PILOT_SPAWN
+		local player = pilotOf(model)
+		local name = model.Name
+		safe[model] = nil
+		local y = mechs[model].core.Position.Y
+		local failures = mechs[model].balance.failures
+		warn(
+			`[MechService] reset {name} to {at} (core y {math.floor(y)}, failed get-ups {failures})`
+		)
+		model:Destroy()
+		if player then
+			join(player, at)
+		else
+			self:Spawn(at).Name = name
+		end
+	end
+
+	RunService.PreSimulation:Connect(function(dt)
+		local step = math.min(dt, 1 / 30)
+		local broken: { Model } = {}
+		for model, controller in mechs do
+			local player = pilotOf(model)
+			local intent: MechController.Intent = testIntent(model)
+			if player then
+				local input = InputService:Current(player)
+				if input then
+					intent = table.clone(input) :: any
+					intent.recover = InputService:Take(player, "recover")
+				end
+			end
+			controller:Step(intent, step)
+
+			local balance = controller.balance
+			if model:GetAttribute("State") ~= balance.state then
+				model:SetAttribute("State", balance.state)
+				if player then
+					InputService:SetState(player, balance.state)
+				end
+			end
+			model:SetAttribute("Stability", math.floor(balance.stability))
+			local core = controller.core
+			if
+				balance.state == "STANDING"
+				and controller.grounded
+				and core.AssemblyLinearVelocity.Y > -1
+			then
+				safe[model] = Vector3.new(core.Position.X, controller.ground, core.Position.Z)
+			end
+			if balance.reset or core.Position.Y < -50 then
+				table.insert(broken, model)
+			end
+		end
+		for _, model in broken do
+			reset(model)
+		end
+	end)
+
+	Players.PlayerAdded:Connect(function(player)
+		join(player)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local model = pilots[player]
 		if model then

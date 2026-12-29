@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Balance = require(Shared.Core.Balance)
 local Gait = require(Shared.Core.Gait)
 local Motion = require(Shared.Core.Motion)
 local Tuning = require(Shared.Config.Tuning)
@@ -17,6 +18,7 @@ export type Intent = {
 	aimPitch: number,
 	aim: boolean,
 	brace: boolean,
+	recover: boolean?, -- the pilot asked to get up
 }
 
 type Swivel = { align: AlignOrientation, target: Attachment, base: CFrame }
@@ -32,8 +34,16 @@ export type Controller = {
 	hinges: { [string]: HingeConstraint },
 	params: RaycastParams,
 	speed: number,
+	sturdiness: number,
+	balance: Balance.Record,
+	lastVelocity: Vector3,
+	drive: Vector3,
+	impact: number,
+	recoverFrom: number,
+	headroom: RaycastParams,
 	yaw: number,
 	ground: number,
+	grounded: boolean, -- found walkable ground this step
 	phase: number,
 	Step: (self: Controller, intent: Intent, dt: number) -> (),
 	Destroy: (self: Controller) -> (),
@@ -51,7 +61,12 @@ local function yawOf(cframe: CFrame): number
 	return math.atan2(-look.X, -look.Z)
 end
 
-function MechController.new(model: Model, ignore: { Instance }, speed: number): Controller
+function MechController.new(
+	model: Model,
+	ignore: { Instance },
+	speed: number,
+	sturdiness: number
+): Controller
 	local joints = installJoints(model)
 	local bodies = model:FindFirstChild("Bodies") :: Folder
 	local core = bodies:FindFirstChild("Core") :: BasePart
@@ -120,6 +135,11 @@ function MechController.new(model: Model, ignore: { Instance }, speed: number): 
 	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
 
+	local headroom = RaycastParams.new()
+	headroom.FilterType = Enum.RaycastFilterType.Exclude
+	headroom.FilterDescendantsInstances = { model }
+	headroom.RespectCanCollide = true
+
 	local self = setmetatable({
 		model = model,
 		core = core,
@@ -131,6 +151,14 @@ function MechController.new(model: Model, ignore: { Instance }, speed: number): 
 		hinges = hinges,
 		params = params,
 		speed = speed,
+		sturdiness = sturdiness,
+		balance = Balance.new(),
+		lastVelocity = Vector3.zero,
+		drive = Vector3.zero,
+		impact = 0,
+		recoverFrom = Tuning.rideHeight,
+		grounded = false,
+		headroom = headroom,
 		phase = 0,
 		yaw = yawOf(core.CFrame),
 		ground = core.Position.Y - Tuning.rideHeight,
@@ -195,40 +223,149 @@ local function pose(self: Controller, turnRate: number, dt: number)
 	end
 end
 
+--- Stiffens or loosens every joint motor.
+local function strength(self: Controller, scale: number)
+	for name, hinge in self.hinges do
+		local arm = string.find(name, "Elbow") ~= nil
+		hinge.ServoMaxTorque = (if arm then Tuning.armTorque else Tuning.legTorque) * scale
+	end
+	for name, swivel in self.swivels do
+		local arm = string.find(name, "Shoulder") ~= nil
+		swivel.align.MaxTorque = (if arm then Tuning.armTorque else Tuning.legTorque) * scale
+	end
+end
+
+--- What the balance rules get to see this step.
+local function sense(self: Controller, intent: Intent, ground: number?, dt: number): Balance.Sense
+	local core = self.core
+	local velocity = core.AssemblyLinearVelocity
+	local flat = Vector3.new(1, 0, 1)
+	-- anything our own drive did not do is an impact
+	local impact = ((velocity - self.lastVelocity) * flat - self.drive * dt).Magnitude
+	self.lastVelocity = velocity
+	self.impact = impact
+
+	local below = workspace:Raycast(core.Position, Vector3.new(0, -12, 0), self.params)
+	local above = workspace:Raycast(core.Position, Vector3.new(0, 4.5, 0), self.headroom)
+	local supported = ground ~= nil
+		or (below ~= nil and core.Position.Y - below.Position.Y < Tuning.rideHeight + Tuning.reach)
+	return {
+		tilt = math.deg(math.acos(math.clamp(core.CFrame.UpVector.Y, -1, 1))),
+		supported = supported,
+		height = if below then core.Position.Y - below.Position.Y else 100,
+		impact = impact,
+		brace = intent.brace,
+		wantRecover = intent.recover == true,
+		clear = above == nil,
+	}
+end
+
+local function hold(self: Controller, ground: number, height: number, ax: number, az: number)
+	local force = Motion.support(
+		self.mass,
+		workspace.Gravity,
+		ground + height - self.core.Position.Y,
+		self.core.AssemblyLinearVelocity.Y,
+		Tuning.stiffness,
+		Tuning.damping,
+		Tuning.maxSupport
+	)
+	self.support.Force = Vector3.new(self.mass * ax, force, self.mass * az)
+end
+
 function MechController.Step(self: Controller, intent: Intent, dt: number)
 	local core = self.core
 	local yaw = Motion.turn(self.yaw, intent.aimYaw, math.rad(Tuning.turnRate) * dt)
 	local turnRate = ((yaw - self.yaw + math.pi) % (2 * math.pi) - math.pi) / dt
-	self.yaw = yaw
-	self.upright.CFrame = CFrame.Angles(0, self.yaw, 0)
 
 	local steering = Vector3.new(intent.moveX, 0, intent.moveZ)
 	local heading = if steering.Magnitude > 0.1 then steering.Unit else Vector3.zero
 	local ground = findGround(self, heading)
+	self.grounded = ground ~= nil
+
+	local balance = self.balance
+	local before = balance.state
+	Balance.step(balance, sense(self, intent, ground, dt), self.sturdiness, dt)
+	local state = balance.state
+	if state ~= before then
+		if state == "FALLEN" then
+			strength(self, Tuning.fallenStrength)
+		elseif state == "RECOVERING" then
+			strength(self, 1)
+			self.recoverFrom = if ground then core.Position.Y - ground else 1.5
+			self.yaw = yawOf(core.CFrame) -- get up facing the way it lies
+		elseif before == "RECOVERING" then
+			self.upright.Responsiveness = Tuning.uprightResponsiveness
+		end
+	end
+
+	self.drive = Vector3.zero
+	if state == "FALLEN" or state == "DISABLED" then
+		self.upright.Enabled = false
+		self.support.Force = Vector3.zero
+		return
+	end
+
+	self.upright.Enabled = true
+	if state == "RECOVERING" then
+		-- torque and height ramp in, so it pushes itself up instead of snapping upright
+		local k = math.clamp(balance.time / Balance.tuning.recoverMin, 0, 1)
+		self.upright.MaxTorque = Tuning.uprightTorque * k
+		self.upright.Responsiveness = Tuning.recoverResponsiveness
+		self.upright.CFrame = CFrame.Angles(0, self.yaw, 0)
+		if ground then
+			self.ground = ground
+			local velocity = core.AssemblyLinearVelocity
+			local ax, az = Motion.drive(
+				0,
+				0,
+				velocity.X,
+				velocity.Z,
+				Tuning.driveGain,
+				Tuning.acceleration,
+				Tuning.braking
+			)
+			self.drive = Vector3.new(ax, 0, az)
+			hold(
+				self,
+				ground,
+				self.recoverFrom + (Tuning.rideHeight - self.recoverFrom) * k,
+				ax,
+				az
+			)
+		else
+			self.support.Force = Vector3.zero
+		end
+		pose(self, 0, dt)
+		return
+	end
+
+	self.yaw = yaw
+	self.upright.CFrame = CFrame.Angles(0, yaw, 0)
+	-- a shaken mech has less torque to resist with
+	local steadiness = 0.35 + 0.65 * balance.stability / Balance.tuning.stabilityMax
+	self.upright.MaxTorque = Tuning.uprightTorque
+		* steadiness
+		* (if intent.brace then Tuning.braceUpright else 1)
+
 	if ground then
 		self.ground = ground
-		local walking = (core.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-		local height = Tuning.rideHeight + Tuning.walkClearance * math.clamp(walking / 6, 0, 1)
-		local short = ground + height - core.Position.Y
-		local force = Motion.support(
-			self.mass,
-			workspace.Gravity,
-			short,
-			core.AssemblyLinearVelocity.Y,
-			Tuning.stiffness,
-			Tuning.damping,
-			Tuning.maxSupport
-		)
 		local velocity = core.AssemblyLinearVelocity
-		local brake = Tuning.braking * (if intent.brace then Tuning.braceBraking else 1)
+		local walking = (velocity * Vector3.new(1, 0, 1)).Magnitude
+		local height = Tuning.rideHeight + Tuning.walkClearance * math.clamp(walking / 6, 0, 1)
+		local speed = self.speed * (if state == "UNBALANCED" then Tuning.unbalancedSpeed else 1)
+		if state == "DEPLOYING" then
+			speed = 0
+		end
 		local wantX, wantZ = Motion.desired(
 			intent.moveX,
 			intent.moveZ,
 			self.yaw,
-			self.speed,
+			speed,
 			Tuning.backSpeed,
 			Tuning.strafeSpeed
 		)
+		local brake = Tuning.braking * (if intent.brace then Tuning.braceBraking else 1)
 		local ax, az = Motion.drive(
 			wantX,
 			wantZ,
@@ -238,7 +375,8 @@ function MechController.Step(self: Controller, intent: Intent, dt: number)
 			Tuning.acceleration,
 			brake
 		)
-		self.support.Force = Vector3.new(self.mass * ax, force, self.mass * az)
+		self.drive = Vector3.new(ax, 0, az)
+		hold(self, ground, height, ax, az)
 	else
 		-- airborne: no support, so the mech falls like anything else
 		self.support.Force = Vector3.zero

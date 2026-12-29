@@ -68,7 +68,7 @@ local function mechLine(): string
 	local mech = mechs and mechs:FindFirstChildWhichIsA("Model")
 	local bodies = mech and mech:FindFirstChild("Bodies")
 	local core = bodies and bodies:FindFirstChild("Core")
-	if not (bodies and core and core:IsA("BasePart")) then
+	if not (mech and bodies and core and core:IsA("BasePart")) then
 		return "mech: none"
 	end
 	local mass = 0
@@ -78,7 +78,14 @@ local function mechLine(): string
 		end
 	end
 	local tilt = math.deg(math.acos(math.clamp(core.CFrame.UpVector.Y, -1, 1)))
-	return string.format("mech: mass %.1f  tilt %.0f deg  core y %.2f", mass, tilt, core.Position.Y)
+	local stability = mech:GetAttribute("Stability") or 0
+	return string.format(
+		"mech: mass %.1f  tilt %.0f deg  core y %.2f  stability %s",
+		mass,
+		tilt,
+		core.Position.Y,
+		tostring(stability)
+	)
 end
 
 local function readout(fps: number): string
@@ -119,7 +126,7 @@ function DebugOverlayController:KnitStart()
 	gui.ResetOnSpawn = false
 	local text = Instance.new("TextLabel")
 	text.Position = UDim2.new(0, 8, 0.5, 0)
-	text.Size = UDim2.fromOffset(330, 76)
+	text.Size = UDim2.fromOffset(440, 76)
 	text.BackgroundColor3 = Color3.new(0, 0, 0)
 	text.BackgroundTransparency = 0.4
 	text.TextColor3 = Color3.new(1, 1, 1)
