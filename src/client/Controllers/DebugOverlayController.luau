@@ -9,8 +9,12 @@ local UserInputService = game:GetService("UserInputService")
 -- The analyzer types the Knit package as its server half, so the client half needs a cast.
 local Knit = require(ReplicatedStorage.Packages.Knit) :: any
 
+local Net = require(ReplicatedStorage.Shared.Net)
+
 local TOGGLE_KEY = Enum.KeyCode.F4
 local REFRESH = 0.25 -- seconds
+
+local netLine = "net: no snapshot"
 
 local DebugOverlayController = Knit.CreateController({ Name = "DebugOverlayController" })
 
@@ -47,12 +51,14 @@ local function readout(testPlace: Instance, fps: number): string
 			Vector3.new(v.X, 0, v.Z).Magnitude
 		)
 	end
+	local ping = player:GetNetworkPing() * 1000
 	return string.format(
-		"fps %.0f  ping %.0f ms\n%s\n%s",
+		"fps %.0f  ping %.0f ms\n%s\n%s\n%s",
 		fps,
-		player:GetNetworkPing() * 1000,
+		ping,
 		where,
-		mechLine(testPlace)
+		mechLine(testPlace),
+		netLine
 	)
 end
 
@@ -67,7 +73,7 @@ function DebugOverlayController:KnitStart()
 	gui.ResetOnSpawn = false
 	local text = Instance.new("TextLabel")
 	text.Position = UDim2.new(0, 8, 0.5, 0)
-	text.Size = UDim2.fromOffset(330, 60)
+	text.Size = UDim2.fromOffset(330, 76)
 	text.BackgroundColor3 = Color3.new(0, 0, 0)
 	text.BackgroundTransparency = 0.4
 	text.TextColor3 = Color3.new(1, 1, 1)
@@ -81,6 +87,18 @@ function DebugOverlayController:KnitStart()
 		if not processed and input.KeyCode == TOGGLE_KEY then
 			gui.Enabled = not gui.Enabled
 		end
+	end)
+
+	-- Snapshots sent before this connects are queued by the engine. Older ones are ignored.
+	local epoch, revision = 0, 0
+	Net.StateSnapshot.OnClientEvent:Connect(function(snapshot)
+		if
+			snapshot.epoch < epoch or (snapshot.epoch == epoch and snapshot.revision <= revision)
+		then
+			return
+		end
+		epoch, revision = snapshot.epoch, snapshot.revision
+		netLine = `net: epoch {epoch}  {snapshot.state}`
 	end)
 
 	local frames, elapsed = 0, 0
