@@ -16,6 +16,50 @@ local REFRESH = 0.25 -- seconds
 
 local netLine = "net: no snapshot"
 
+-- F3: joint axes, joint limits and each mech's centre of mass.
+local function drawRigs(testPlace: Instance, gizmos: Folder)
+	gizmos:ClearAllChildren()
+	local function line(cframe: CFrame, length: number, color: Color3)
+		local adornment = Instance.new("LineHandleAdornment")
+		adornment.Adornee = workspace.Terrain
+		adornment.CFrame = cframe
+		adornment.Length = length
+		adornment.Thickness = 4
+		adornment.Color3 = color
+		adornment.AlwaysOnTop = true
+		adornment.ZIndex = 1
+		adornment.Parent = gizmos
+	end
+	for _, model in testPlace:GetChildren() do
+		local joints = model:FindFirstChild("Joints")
+		local bodies = model:FindFirstChild("Bodies")
+		if not (joints and bodies) then
+			continue
+		end
+		for _, joint in joints:GetChildren() do
+			local attachment = joint:IsA("Constraint") and joint.Attachment0
+			if attachment then
+				local at = attachment.WorldCFrame
+				line(CFrame.lookAlong(at.Position, at.RightVector), 1, Color3.new(1, 0.3, 0.3))
+			end
+		end
+		local mass, centre = 0, Vector3.zero
+		for _, part in bodies:GetChildren() do
+			if part:IsA("BasePart") then
+				mass += part.Mass
+				centre += part.Position * part.Mass
+			end
+		end
+		if mass > 0 then
+			line(
+				CFrame.lookAlong(centre / mass, -Vector3.yAxis),
+				(centre / mass).Y,
+				Color3.new(0.3, 1, 0.3)
+			)
+		end
+	end
+end
+
 local DebugOverlayController = Knit.CreateController({ Name = "DebugOverlayController" })
 
 local function mechLine(testPlace: Instance): string
@@ -99,6 +143,22 @@ function DebugOverlayController:KnitStart()
 		end
 		epoch, revision = snapshot.epoch, snapshot.revision
 		netLine = `net: epoch {epoch}  {snapshot.state}`
+	end)
+
+	local gizmos = Instance.new("Folder")
+	gizmos.Name = "MechGizmos"
+	gizmos.Parent = workspace.Terrain
+	local drawing = false
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.F3 then
+			drawing = not drawing
+			gizmos:ClearAllChildren()
+		end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if drawing then
+			drawRigs(testPlace, gizmos)
+		end
 	end)
 
 	local frames, elapsed = 0, 0

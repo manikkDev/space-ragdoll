@@ -10,7 +10,7 @@ require(script:WaitForChild("Controllers"):WaitForChild("DebugOverlayController"
 
 Knit.Start()
 	:andThen(function()
-		print("[SpaceRagdoll] Client started - BUILD m01-a04")
+		print("[SpaceRagdoll] Client started - BUILD m02-a01")
 	end)
 	:catch(function(err)
 		warn(`[SpaceRagdoll] Client FAILED to start: {err}`)

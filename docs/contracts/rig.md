@@ -44,7 +44,9 @@ V1 has no separate Torso or Head body: the torso is Core and the cockpit is a vi
 
 A weapon model carries its own `Muzzle` attachment; it is not part of the rig.
 
-## Joints (starting values for M02, not tested in physics)
+## Joints (built by `Shared/Rig/installJoints`, M02-A01)
+Drop-tested unpowered: joint gap at rest 0.002 studs or less, up to 0.33 for an instant on a hard landing.
+A limb does not collide with itself or Core; left and right limbs and other mechs do.
 | Joint | Type | Pivot | Axis | Degrees |
 |---|---|---|---|---|
 | Shoulder | BallSocket | ±1.45, 5.5, 0 | down | swing 90, twist ±45 |
