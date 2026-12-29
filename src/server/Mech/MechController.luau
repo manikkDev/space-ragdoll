@@ -1,0 +1,190 @@
+--!strict
+-- Drives one jointed mech with forces and motors, never by placing parts. MechService calls Step once
+-- per physics step.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Motion = require(Shared.Core.Motion)
+local Tuning = require(Shared.Config.Tuning)
+local installJoints = require(Shared.Rig.installJoints)
+
+export type Intent = {
+	moveX: number,
+	moveZ: number,
+	aimYaw: number,
+	aimPitch: number,
+	aim: boolean,
+	brace: boolean,
+}
+
+type Swivel = { align: AlignOrientation, target: Attachment, base: CFrame }
+
+export type Controller = {
+	model: Model,
+	core: BasePart,
+	parts: { BasePart },
+	mass: number,
+	support: VectorForce,
+	upright: AlignOrientation,
+	swivels: { [string]: Swivel },
+	hinges: { [string]: HingeConstraint },
+	params: RaycastParams,
+	yaw: number,
+	ground: number,
+	Step: (self: Controller, intent: Intent, dt: number) -> (),
+	Destroy: (self: Controller) -> (),
+}
+
+local MechController = {}
+MechController.__index = MechController
+
+-- the mech faces -Z at yaw 0, like CFrame.Angles(0, yaw, 0)
+local function yawOf(cframe: CFrame): number
+	local look = cframe.LookVector
+	if math.abs(look.X) < 1e-4 and math.abs(look.Z) < 1e-4 then
+		return 0
+	end
+	return math.atan2(-look.X, -look.Z)
+end
+
+function MechController.new(model: Model, ignore: { Instance }): Controller
+	local joints = installJoints(model)
+	local bodies = model:FindFirstChild("Bodies") :: Folder
+	local core = bodies:FindFirstChild("Core") :: BasePart
+
+	local parts: { BasePart } = {}
+	local mass = 0
+	for _, part in bodies:GetChildren() do
+		table.insert(parts, part :: BasePart)
+		mass += (part :: BasePart).Mass
+	end
+
+	local anchor = Instance.new("Attachment")
+	anchor.Name = "Controller"
+	anchor.Parent = core
+
+	local support = Instance.new("VectorForce")
+	support.Name = "Support"
+	support.Attachment0 = anchor
+	support.RelativeTo = Enum.ActuatorRelativeTo.World
+	support.ApplyAtCenterOfMass = true
+	support.Force = Vector3.zero
+	support.Parent = core
+
+	local upright = Instance.new("AlignOrientation")
+	upright.Name = "Upright"
+	upright.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	upright.Attachment0 = anchor
+	upright.MaxTorque = Tuning.uprightTorque
+	upright.Responsiveness = Tuning.uprightResponsiveness
+	upright.MaxAngularVelocity = Tuning.uprightMaxSpeed
+	upright.CFrame = core.CFrame.Rotation
+	upright.Parent = core
+
+	local swivels: { [string]: Swivel } = {}
+	local hinges: { [string]: HingeConstraint } = {}
+	for name, constraint in joints do
+		local arm = string.find(name, "Shoulder") ~= nil or string.find(name, "Elbow") ~= nil
+		local torque = if arm then Tuning.armTorque else Tuning.legTorque
+		if constraint:IsA("HingeConstraint") then
+			constraint.ActuatorType = Enum.ActuatorType.Servo
+			constraint.AngularSpeed = Tuning.servoSpeed
+			constraint.ServoMaxTorque = torque
+			constraint.TargetAngle = if string.find(name, "Elbow") then Tuning.restElbow else 0
+			hinges[name] = constraint
+		else
+			local parentAttachment = constraint.Attachment0 :: Attachment
+			local target = Instance.new("Attachment")
+			target.Name = name .. "Target"
+			target.CFrame = parentAttachment.CFrame
+			target.Parent = parentAttachment.Parent
+
+			local align = Instance.new("AlignOrientation")
+			align.Name = name .. "Motor"
+			align.Mode = Enum.OrientationAlignmentMode.TwoAttachment
+			align.Attachment0 = constraint.Attachment1
+			align.Attachment1 = target
+			align.MaxTorque = torque
+			align.Responsiveness = Tuning.jointResponsiveness
+			align.Parent = constraint.Parent
+			swivels[name] = { align = align, target = target, base = parentAttachment.CFrame }
+		end
+	end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+
+	local self = setmetatable({
+		model = model,
+		core = core,
+		parts = parts,
+		mass = mass,
+		support = support,
+		upright = upright,
+		swivels = swivels,
+		hinges = hinges,
+		params = params,
+		yaw = yawOf(core.CFrame),
+		ground = core.Position.Y - Tuning.rideHeight,
+	}, MechController)
+	return (self :: any) :: Controller
+end
+
+--- Highest walkable ground under Core that the mech can stand on, or nil when there is none in reach.
+local function findGround(self: Controller): number?
+	local position = self.core.Position
+	local depth = Tuning.rideHeight + Tuning.reach
+	local best: number? = nil
+	local velocity = self.core.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	-- under the centre, and just ahead so a step is climbed before the shins reach it
+	local ahead = if velocity.Magnitude > 1 then velocity.Unit * 1.1 else Vector3.zero
+	for _, offset in { Vector3.zero, ahead } do
+		local hit = workspace:Raycast(position + offset, Vector3.new(0, -depth, 0), self.params)
+		if hit and hit.Normal.Y >= math.cos(math.rad(Tuning.maxSlope)) then
+			local height = hit.Position.Y
+			if height <= self.ground + Tuning.stepUp and (not best or height > best) then
+				best = height
+			end
+		end
+	end
+	return best
+end
+
+function MechController.Step(self: Controller, intent: Intent, dt: number)
+	local core = self.core
+	self.yaw = Motion.turn(self.yaw, intent.aimYaw, math.rad(Tuning.turnRate) * dt)
+	self.upright.CFrame = CFrame.Angles(0, self.yaw, 0)
+
+	local ground = findGround(self)
+	if ground then
+		self.ground = ground
+		local short = ground + Tuning.rideHeight - core.Position.Y
+		local force = Motion.support(
+			self.mass,
+			workspace.Gravity,
+			short,
+			core.AssemblyLinearVelocity.Y,
+			Tuning.stiffness,
+			Tuning.damping,
+			Tuning.maxSupport
+		)
+		local velocity = core.AssemblyLinearVelocity
+		local brake = Tuning.braking * (if intent.brace then Tuning.braceBraking else 1)
+		local ax, az =
+			Motion.drive(0, 0, velocity.X, velocity.Z, Tuning.driveGain, Tuning.acceleration, brake)
+		self.support.Force = Vector3.new(self.mass * ax, force, self.mass * az)
+	else
+		-- airborne: no support, so the mech falls like anything else
+		self.support.Force = Vector3.zero
+		self.ground = core.Position.Y - Tuning.rideHeight - Tuning.reach
+	end
+end
+
+function MechController.Destroy(self: Controller)
+	self.model:Destroy()
+end
+
+return MechController

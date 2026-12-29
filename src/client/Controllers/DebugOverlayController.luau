@@ -17,7 +17,7 @@ local REFRESH = 0.25 -- seconds
 local netLine = "net: no snapshot"
 
 -- F3: joint axes, joint limits and each mech's centre of mass.
-local function drawRigs(testPlace: Instance, gizmos: Folder)
+local function drawRigs(gizmos: Folder)
 	gizmos:ClearAllChildren()
 	local function line(cframe: CFrame, length: number, color: Color3)
 		local adornment = Instance.new("LineHandleAdornment")
@@ -30,7 +30,8 @@ local function drawRigs(testPlace: Instance, gizmos: Folder)
 		adornment.ZIndex = 1
 		adornment.Parent = gizmos
 	end
-	for _, model in testPlace:GetChildren() do
+	local mechs = workspace:FindFirstChild("Mechs")
+	for _, model in if mechs then mechs:GetChildren() else {} do
 		local joints = model:FindFirstChild("Joints")
 		local bodies = model:FindFirstChild("Bodies")
 		if not (joints and bodies) then
@@ -62,8 +63,9 @@ end
 
 local DebugOverlayController = Knit.CreateController({ Name = "DebugOverlayController" })
 
-local function mechLine(testPlace: Instance): string
-	local mech = testPlace:FindFirstChild("PrimitiveMech")
+local function mechLine(): string
+	local mechs = workspace:FindFirstChild("Mechs")
+	local mech = mechs and mechs:FindFirstChildWhichIsA("Model")
 	local bodies = mech and mech:FindFirstChild("Bodies")
 	local core = bodies and bodies:FindFirstChild("Core")
 	if not (bodies and core and core:IsA("BasePart")) then
@@ -79,7 +81,7 @@ local function mechLine(testPlace: Instance): string
 	return string.format("mech: mass %.1f  tilt %.0f deg  core y %.2f", mass, tilt, core.Position.Y)
 end
 
-local function readout(testPlace: Instance, fps: number): string
+local function readout(fps: number): string
 	local player = Players.LocalPlayer
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -101,7 +103,7 @@ local function readout(testPlace: Instance, fps: number): string
 		fps,
 		ping,
 		where,
-		mechLine(testPlace),
+		mechLine(),
 		netLine
 	)
 end
@@ -157,7 +159,7 @@ function DebugOverlayController:KnitStart()
 	end)
 	RunService.RenderStepped:Connect(function()
 		if drawing then
-			drawRigs(testPlace, gizmos)
+			drawRigs(gizmos)
 		end
 	end)
 
@@ -166,7 +168,7 @@ function DebugOverlayController:KnitStart()
 		frames += 1
 		elapsed += dt
 		if elapsed >= REFRESH then
-			text.Text = readout(testPlace, frames / elapsed)
+			text.Text = readout(frames / elapsed)
 			frames, elapsed = 0, 0
 		end
 	end)
