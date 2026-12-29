@@ -10,6 +10,7 @@ return table.freeze({
 	reach = 1.6, -- ground further than rideHeight + this below Core gives no support
 	stepUp = 0.75, -- higher ground than this above the current ground is a wall
 	stepClearance = 0.25,
+	walkClearance = 0.3, -- extra height at walking speed so a swinging toe does not dig in
 	maxSlope = 30, -- degrees; steeper ground does not support
 
 	-- horizontal drive, only with ground under the mech

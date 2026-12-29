@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Gait = require(Shared.Core.Gait)
 local Motion = require(Shared.Core.Motion)
 local Tuning = require(Shared.Config.Tuning)
 local installJoints = require(Shared.Rig.installJoints)
@@ -33,6 +34,7 @@ export type Controller = {
 	speed: number,
 	yaw: number,
 	ground: number,
+	phase: number,
 	Step: (self: Controller, intent: Intent, dt: number) -> (),
 	Destroy: (self: Controller) -> (),
 }
@@ -129,6 +131,7 @@ function MechController.new(model: Model, ignore: { Instance }, speed: number): 
 		hinges = hinges,
 		params = params,
 		speed = speed,
+		phase = 0,
 		yaw = yawOf(core.CFrame),
 		ground = core.Position.Y - Tuning.rideHeight,
 	}, MechController)
@@ -164,9 +167,39 @@ local function findGround(self: Controller, heading: Vector3): number?
 	return best
 end
 
+-- pitch and roll are in the parent's frame, which matches the rig frame at rest
+local function aim(swivel: Swivel, pitch: number, roll: number)
+	swivel.target.CFrame = CFrame.new(swivel.base.Position)
+		* CFrame.Angles(math.rad(pitch), 0, math.rad(roll))
+		* swivel.base.Rotation
+end
+
+--- Sends every motor to its place in the walk.
+local function pose(self: Controller, turnRate: number, dt: number)
+	local velocity = self.core.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local speed = velocity.Magnitude
+	-- turning on the spot steps too
+	local pace = math.max(speed, math.abs(turnRate) * 2)
+	local direction = if speed > 1 then velocity / speed else Vector3.zero
+	local yaw = CFrame.Angles(0, self.yaw, 0)
+	local forward, right = direction:Dot(yaw.LookVector), direction:Dot(yaw.RightVector)
+	self.phase = Gait.advance(self.phase, pace, dt)
+
+	for _, side in { "L", "R" } do
+		local leg = Gait.pose(self.phase, pace, forward, right, side, Tuning.restElbow)
+		self.hinges[side .. "Knee"].TargetAngle = leg.knee
+		self.hinges[side .. "Ankle"].TargetAngle = leg.ankle
+		self.hinges[side .. "Elbow"].TargetAngle = leg.elbow
+		aim(self.swivels[side .. "Hip"], leg.pitch, leg.roll)
+		aim(self.swivels[side .. "Shoulder"], leg.shoulder, 0)
+	end
+end
+
 function MechController.Step(self: Controller, intent: Intent, dt: number)
 	local core = self.core
-	self.yaw = Motion.turn(self.yaw, intent.aimYaw, math.rad(Tuning.turnRate) * dt)
+	local yaw = Motion.turn(self.yaw, intent.aimYaw, math.rad(Tuning.turnRate) * dt)
+	local turnRate = ((yaw - self.yaw + math.pi) % (2 * math.pi) - math.pi) / dt
+	self.yaw = yaw
 	self.upright.CFrame = CFrame.Angles(0, self.yaw, 0)
 
 	local steering = Vector3.new(intent.moveX, 0, intent.moveZ)
@@ -174,7 +207,9 @@ function MechController.Step(self: Controller, intent: Intent, dt: number)
 	local ground = findGround(self, heading)
 	if ground then
 		self.ground = ground
-		local short = ground + Tuning.rideHeight - core.Position.Y
+		local walking = (core.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+		local height = Tuning.rideHeight + Tuning.walkClearance * math.clamp(walking / 6, 0, 1)
+		local short = ground + height - core.Position.Y
 		local force = Motion.support(
 			self.mass,
 			workspace.Gravity,
@@ -209,6 +244,8 @@ function MechController.Step(self: Controller, intent: Intent, dt: number)
 		self.support.Force = Vector3.zero
 		self.ground = core.Position.Y - Tuning.rideHeight - Tuning.reach
 	end
+
+	pose(self, turnRate, dt)
 end
 
 function MechController.Destroy(self: Controller)

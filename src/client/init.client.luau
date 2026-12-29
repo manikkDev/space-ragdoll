@@ -11,7 +11,7 @@ require(script.Controllers:WaitForChild("PilotController"))
 
 Knit.Start()
 	:andThen(function()
-		print("[SpaceRagdoll] Client started - BUILD m02-a03")
+		print("[SpaceRagdoll] Client started - BUILD m02-a04")
 	end)
 	:catch(function(err)
 		warn(`[SpaceRagdoll] Client FAILED to start: {err}`)
