@@ -4,6 +4,7 @@
 - Baseline: `main`; sandbox built from `test.project.json` (`scripts/build`, open `build/SpaceRagdollSandbox.rbxlx`).
 - Playable there: one mech per player (WASD, mouse to aim, Shift brace, Space to get up, F3/F4 debug). Placeholder
   blocks, no art, no weapons, no match, no cloud places.
+- Net mode (M03-A01): Server Authority proposed, not adopted (`docs/adr/0004-net-001-server-authority.md`).
 - Phase 0 gate and the M01-A05 contract freeze are still open (need Developer B).
 - Evidence: `docs/qa/phase0-evidence.md`, `docs/handoffs/`.
 
@@ -17,7 +18,7 @@ no mech-on-mech bumps, no gamepad or touch, no network latency, no R6 player, no
 | Reference audit with exact commit | PASS |
 | Repo exists, pushed, plan tracked | PASS (public, not private: ADR 0002) |
 | Both developers clone and bootstrap | A only; B NOT RUN |
-| Separate GitHub auth, B access, no credentials in repo | B (@Haripreet2006) invited, not yet accepted |
+| Separate GitHub auth, B access, no credentials in repo | B (@Haripreet2006) accepted the invite; B-side sign-in NOT RUN |
 | Wally, check/build, CI | PASS (CI run 52354101090) |
 | Rojo sync, sentinel survives | PASS (local sandbox) |
 | Studio MCP smoke per workstation | A PASS; B NOT RUN |
@@ -28,5 +29,5 @@ no mech-on-mech bumps, no gamepad or touch, no network latency, no R6 player, no
 | Both humans confirm they can work independently | NOT DONE |
 
 ## Owner actions
-1. Ask B to accept the invite at https://github.com/manikkDev/space-ragdoll/invitations
+1. Ask B to clone, run `scripts/bootstrap` and `scripts/doctor` (invite already accepted).
 2. Create the Dev experience (and later Asset, User, Stable) under the chosen owner or group, give B access.
