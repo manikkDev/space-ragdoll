@@ -8,11 +8,12 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 -- One require per service: a service not listed here does not run.
 require(script.Services.DefinitionsService)
 require(script.Services.RigService)
+require(script.Services.RangeService)
 
 Knit.Start()
 	:andThen(function()
 		-- BUILD STAMP: if this line is not in Output on Play, Studio is not running the code on disk.
-		print("[SpaceRagdoll] Server started - BUILD m01-a02")
+		print("[SpaceRagdoll] Server started - BUILD m01-a03")
 	end)
 	:catch(function(err)
 		warn(`[SpaceRagdoll] Server FAILED to start: {err}`)
