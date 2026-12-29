@@ -18,7 +18,7 @@ type Record = {
 	revision: number,
 	accepted: number,
 	rejected: { [string]: number },
-	lastAction: string,
+	asked: { [string]: number }, -- action -> when it was accepted
 }
 
 local records: { [Player]: Record } = {}
@@ -54,7 +54,7 @@ function InputService:Begin(player: Player): number
 		revision = 0,
 		accepted = 0,
 		rejected = {},
-		lastAction = "",
+		asked = {},
 	}
 	records[player] = record
 	publish(player, record)
@@ -76,13 +76,24 @@ function InputService:Current(player: Player): InputGate.Intent?
 	return record and InputGate.current(record.gate, record.state, os.clock())
 end
 
+--- True once for each accepted request of `action`, if it is recent.
+function InputService:Take(player: Player, action: string): boolean
+	local record = records[player]
+	local at = record and record.asked[action]
+	if not (record and at) then
+		return false
+	end
+	record.asked[action] = nil
+	return os.clock() - at < 0.5
+end
+
 --- Counts for diagnostics.
-function InputService:Stats(player: Player): (number, { [string]: number }, string)
+function InputService:Stats(player: Player): (number, { [string]: number })
 	local record = records[player]
 	if not record then
-		return 0, {}, ""
+		return 0, {}
 	end
-	return record.accepted, record.rejected, record.lastAction
+	return record.accepted, record.rejected
 end
 
 function InputService:End(player: Player)
@@ -104,7 +115,7 @@ function InputService:KnitStart()
 		local ok, why = InputGate.action(record.gate, payload, record.state, os.clock())
 		count(record, ok, why)
 		if ok then
-			record.lastAction = payload.action -- M02 onward dispatches it
+			record.asked[payload.action] = os.clock()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)

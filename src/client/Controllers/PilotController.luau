@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Knit = require(ReplicatedStorage.Packages.Knit) :: any
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -47,10 +48,31 @@ function PilotController:KnitStart()
 	context.Parent = player:WaitForChild("PlayerGui")
 	local brace = bool(context, "Brace", { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 })
 
-	local epoch, sequence = 0, 0
+	local epoch, sequence, actionSequence = 0, 0, 0
 	Net.StateSnapshot.OnClientEvent:Connect(function(snapshot)
 		if snapshot.epoch > epoch then
-			epoch, sequence = snapshot.epoch, 0
+			epoch, sequence, actionSequence = snapshot.epoch, 0, 0
+		end
+	end)
+
+	local function aimAngles(): (number, number)
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		return math.atan2(-look.X, -look.Z), math.asin(math.clamp(look.Y, -1, 1))
+	end
+
+	-- jump (space, A button, touch jump button) gets a fallen mech up
+	UserInputService.JumpRequest:Connect(function()
+		local mech = ownMech()
+		if mech and mech:GetAttribute("State") == "FALLEN" then
+			actionSequence += 1
+			local yaw, pitch = aimAngles()
+			Net.ActionRequest:FireServer({
+				epoch = epoch,
+				seq = actionSequence,
+				action = "recover",
+				aimYaw = yaw,
+				aimPitch = pitch,
+			})
 		end
 	end)
 
@@ -103,15 +125,15 @@ function PilotController:KnitStart()
 		sinceSend %= SEND_EVERY
 		local humanoid = player.Character and player.Character:FindFirstChildWhichIsA("Humanoid")
 		local move = if humanoid then humanoid.MoveDirection else Vector3.zero
-		local look = camera.CFrame.LookVector
+		local yaw, pitch = aimAngles()
 		sequence += 1
 		Net.InputIntent:FireServer({
 			epoch = epoch,
 			seq = sequence,
 			moveX = math.clamp(move.X, -1, 1),
 			moveZ = math.clamp(move.Z, -1, 1),
-			aimYaw = math.atan2(-look.X, -look.Z),
-			aimPitch = math.asin(math.clamp(look.Y, -1, 1)),
+			aimYaw = yaw,
+			aimPitch = pitch,
 			aim = false,
 			brace = brace:GetState() == true,
 		})

@@ -27,10 +27,15 @@ return table.freeze({
 	uprightMaxSpeed = 12, -- rad/s
 	turnRate = 150, -- deg/s
 
+	braceUpright = 1.4, -- times upright torque while braced
+	unbalancedSpeed = 0.7,
+	recoverResponsiveness = 12,
+
 	-- joint motors
 	legTorque = 9000,
 	armTorque = 2000,
 	jointResponsiveness = 40,
 	servoSpeed = 14, -- rad/s
 	restElbow = 12,
+	fallenStrength = 0.08, -- fraction of motor torque left while down
 })
